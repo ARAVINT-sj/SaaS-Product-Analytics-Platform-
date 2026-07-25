@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SaaS Churn Predictor</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 { color: #333; margin-bottom: 10px; text-align: center; }
+        .subtitle { text-align: center; color: #666; margin-bottom: 30px; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 5px; font-weight: 600; color: #555; }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+        input:focus, select:focus { outline: none; border-color: #667eea; }
+        .row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s;
+        }
+        .btn:hover { transform: translateY(-2px); }
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 10px;
+            display: none;
+        }
+        .result.show { display: block; }
+        .result.high-risk { background: #fee; border: 2px solid #f44; }
+        .result.medium-risk { background: #ffeaa7; border: 2px solid #fdcb6e; }
+        .result.low-risk { background: #d4edda; border: 2px solid #28a745; }
+        .risk-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .risk-badge.high { background: #f44; color: white; }
+        .risk-badge.medium { background: #fdcb6e; color: #333; }
+        .risk-badge.low { background: #28a745; color: white; }
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .stat-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .stat-value { font-size: 24px; font-weight: 700; color: #333; }
+        .stat-label { font-size: 12px; color: #666; margin-top: 5px; }
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+        .loading.show { display: block; }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @media (max-width: 600px) {
+            .row { grid-template-columns: 1fr; }
+            .stats { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 SaaS Churn Predictor</h1>
+        <p class="subtitle">Predict customer churn probability in real-time</p>
+        
+        <form id="predictForm">
+            <div class="row">
+                <div class="form-group">
+                    <label>Customer ID</label>
+                    <input type="text" id="customer_id" value="CUST_12345">
+                </div>
+                <div class="form-group">
+                    <label>Plan</label>
+                    <select id="plan">
+                        <option value="Basic">Basic</option>
+                        <option value="Pro" selected>Pro</option>
+                        <option value="Enterprise">Enterprise</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="form-group">
+                    <label>Industry</label>
+                    <select id="industry">
+                        <option value="Technology" selected>Technology</option>
+                        <option value="Finance">Finance</option>
+                        <option value="Healthcare">Healthcare</option>
+                        <option value="Retail">Retail</option>
+                        <option value="Education">Education</option>
+                        <option value="Manufacturing">Manufacturing</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Country</label>
+                    <select id="country">
+                        <option value="USA" selected>USA</option>
+                        <option value="UK">UK</option>
+                        <option value="Canada">Canada</option>
+                        <option value="Germany">Germany</option>
+                        <option value="France">France</option>
+                        <option value="Australia">Australia</option>
+                        <option value="India">India</option>
+                        <option value="Brazil">Brazil</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="form-group">
+                    <label>Company Size</label>
+                    <select id="company_size">
+                        <option value="Small">Small</option>
+                        <option value="Medium" selected>Medium</option>
+                        <option value="Large">Large</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Months Active</label>
+                    <input type="number" id="months_active" value="5" min="1">
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="form-group">
+                    <label>Average MRR ($)</label>
+                    <input type="number" id="avg_mrr" value="99.50" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label>Total Revenue ($)</label>
+                    <input type="number" id="total_revenue" value="500.00" step="0.01">
+                </div>
+            </div>
+            
+            <div class="row">
+                <div class="form-group">
+                    <label>Average Logins</label>
+                    <input type="number" id="avg_logins" value="45">
+                </div>
+                <div class="form-group">
+                    <label>Avg Features Used</label>
+                    <input type="number" id="avg_features_used" value="3" min="0" max="4">
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>Average Support Tickets</label>
+                <input type="number" id="avg_support_tickets" value="0.5" step="0.1">
+            </div>
+            
+            <button type="submit" class="btn">🔮 Predict Churn Risk</button>
+        </form>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p style="margin-top: 10px; color: #666;">Analyzing customer data...</p>
+        </div>
+        
+        <div class="result" id="result">
+            <h3>📊 Prediction Result</h3>
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                <div>
+                    <p><strong>Customer:</strong> <span id="result_customer"></span></p>
+                    <p><strong>Risk Level:</strong> <span class="risk-badge" id="risk_badge"></span></p>
+                </div>
+                <div style="text-align: right;">
+                    <p><strong>Churn Probability:</strong> <span id="churn_probability" style="font-size: 24px; font-weight: 700;"></span></p>
+                </div>
+            </div>
+            
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-value" id="stat_tenure">-</div>
+                    <div class="stat-label">Tenure (Days)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat_mrr">-</div>
+                    <div class="stat-label">Avg MRR ($)</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="stat_features">-</div>
+                    <div class="stat-label">Avg Features Used</div>
+                </div>
+            </div>
+            
+            <div style="margin-top: 15px; padding: 15px; background: #f8f9fa; border-radius: 10px;">
+                <p style="font-size: 14px; color: #666;">
+                    <strong>💡 Recommendation:</strong> <span id="recommendation"></span>
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        document.getElementById('predictForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('result').classList.remove('show');
+            
+            const data = {
+                customer_id: document.getElementById('customer_id').value,
+                plan: document.getElementById('plan').value,
+                industry: document.getElementById('industry').value,
+                country: document.getElementById('country').value,
+                company_size: document.getElementById('company_size').value,
+                months_active: parseInt(document.getElementById('months_active').value),
+                avg_mrr: parseFloat(document.getElementById('avg_mrr').value),
+                total_revenue: parseFloat(document.getElementById('total_revenue').value),
+                avg_logins: parseInt(document.getElementById('avg_logins').value),
+                avg_features_used: parseInt(document.getElementById('avg_features_used').value),
+                avg_support_tickets: parseFloat(document.getElementById('avg_support_tickets').value)
+            };
+            
+            try {
+                const response = await fetch('http://localhost:5000/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                document.getElementById('loading').classList.remove('show');
+                document.getElementById('result').classList.add('show');
+                document.getElementById('result_customer').textContent = result.customer_id;
+                document.getElementById('churn_probability').textContent = (result.churn_probability * 100).toFixed(1) + '%';
+                
+                const badge = document.getElementById('risk_badge');
+                badge.textContent = result.risk_level;
+                badge.className = 'risk-badge ' + result.risk_level.toLowerCase();
+                
+                document.getElementById('stat_tenure').textContent = data.months_active * 30;
+                document.getElementById('stat_mrr').textContent = '$' + data.avg_mrr.toFixed(2);
+                document.getElementById('stat_features').textContent = data.avg_features_used;
+                
+                const rec = document.getElementById('recommendation');
+                if (result.risk_level === 'High') {
+                    rec.textContent = '⚠️ Customer is at high risk of churn. Immediate action recommended: Personalized offer, priority support, or retention call.';
+                    document.getElementById('result').className = 'result show high-risk';
+                } else if (result.risk_level === 'Medium') {
+                    rec.textContent = '⚠️ Customer shows moderate churn risk. Consider targeted engagement: product education, feature adoption campaigns, or check-in email.';
+                    document.getElementById('result').className = 'result show medium-risk';
+                } else {
+                    rec.textContent = '✅ Customer is at low risk of churn. Continue providing excellent service. Consider upsell opportunities.';
+                    document.getElementById('result').className = 'result show low-risk';
+                }
+                
+            } catch (error) {
+                document.getElementById('loading').classList.remove('show');
+                alert('Error: ' + error.message + '\nMake sure the API is running on http://localhost:5000');
+            }
+        });
+    </script>
+</body>
+</html>
